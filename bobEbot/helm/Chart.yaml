@@ -1,0 +1,15 @@
+apiVersion: v2
+name: ollama-chat
+description: AI Chat Client for Ollama with configurable context injection
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - ai
+  - chat
+  - ollama
+  - llm
+home: https://github.com/your-org/ollama-chat-app
+maintainers:
+  - name: Infrastructure Team
+    email: infra@yourcompany.com

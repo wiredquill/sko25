@@ -1,0 +1,71 @@
+# Development environment values
+# Usage: helm install ollama-chat ./helm-chart/ollama-chat -f examples/helm-values/dev-values.yaml
+
+image:
+  repository: localhost:5000/ollama-chat
+  tag: latest
+  pullPolicy: Always
+
+replicaCount: 1
+
+ollama:
+  # For development, connect to nodeport on development cluster
+  nodeport:
+    enabled: true
+    host: "dev-worker-1.lab.example.com"
+    port: 30434
+  model: "llama3.2"
+
+context:
+  enabled: true
+  inlineContent: |
+    Development Environment Knowledge Base
+    
+    Q: How do I access the development cluster?
+    A: Connect to the VPN and use kubectl with the dev-cluster context.
+    
+    Q: Where are the development logs?
+    A: Logs are available in Grafana at dev-grafana.lab.example.com
+    
+    Q: Who handles development support?
+    A: The dev team is available in Slack #dev-support or email dev@company.com
+    
+    Q: What's the development database connection?
+    A: Use the dev-db service in the database namespace, credentials are in vault.
+    
+    Q: How do I deploy to development?
+    A: Push to the develop branch and the CI/CD pipeline will auto-deploy.
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: "nginx"
+  hosts:
+    - host: ollama-chat.dev.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Disable autoscaling in dev
+autoscaling:
+  enabled: false
+
+# Development-specific labels
+podLabels:
+  environment: development
+  team: ai-platform
+
+# Allow scheduling on any node in dev
+nodeSelector: {}
+tolerations: []

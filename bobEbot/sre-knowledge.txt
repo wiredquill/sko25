@@ -1,0 +1,152 @@
+SRE Knowledge Base - Infrastructure & Kubernetes Operations
+
+## Kubernetes Troubleshooting Quick Reference
+
+### Pod Issues:
+Q: How do I debug a pod that won't start?
+A: Check pod status with `kubectl describe pod <name>`, look at events, check resource constraints, verify image availability, and review security contexts.
+
+Q: What are the common reasons for CrashLoopBackOff?
+A: Application exits immediately (misconfiguration, missing dependencies), resource limits too low, liveness probe failures, or init container failures.
+
+Q: How do I debug networking issues between pods?
+A: Use `kubectl exec` to test connectivity, check NetworkPolicies, verify DNS resolution with `nslookup`, and inspect CNI configuration.
+
+### Node Management:
+Q: How do I safely drain a node for maintenance?
+A: Use `kubectl drain <node-name> --ignore-daemonsets --delete-emptydir-data` and verify PodDisruptionBudgets are respected.
+
+Q: What should I check when a node shows NotReady?
+A: Check kubelet status, disk space, memory pressure, network connectivity, and container runtime health.
+
+Q: How do I troubleshoot high resource usage on nodes?
+A: Use `kubectl top nodes`, check system metrics, identify resource-hungry pods, and review resource limits/requests.
+
+## Monitoring & Observability Standards
+
+### SLI/SLO Framework:
+Q: What are good SLIs for a web service?
+A: Request latency (99th percentile <500ms), availability (99.9% uptime), error rate (<1% 4xx/5xx responses), and throughput capacity.
+
+Q: How do I set realistic SLOs?
+A: Start with current baseline performance, allow for growth and incidents, align with business requirements, and make them achievable 95% of the time.
+
+### Prometheus Best Practices:
+Q: What metrics should every service expose?
+A: RED metrics (Rate, Errors, Duration), USE metrics (Utilization, Saturation, Errors), and business-specific metrics.
+
+Q: How do I structure metric labels correctly?
+A: Use high-cardinality labels sparingly, include service/component/environment, avoid user-specific data, and maintain consistency across services.
+
+### Alert Design:
+Q: How do I design effective alerts?
+A: Alert on symptoms not causes, use multiple severity levels, include actionable runbooks, avoid alert fatigue, and test alert thresholds regularly.
+
+## Infrastructure as Code Best Practices
+
+### Terraform Standards:
+Q: How should I structure Terraform code?
+A: Use modules for reusable components, separate environments, implement remote state, use workspaces, and maintain consistent naming conventions.
+
+Q: What are Terraform security best practices?
+A: Store state remotely with encryption, use least-privilege IAM, scan for secrets, implement state locking, and rotate access keys regularly.
+
+### Helm Chart Development:
+Q: How do I create maintainable Helm charts?
+A: Use template functions, implement proper value validation, include NOTES.txt, follow chart best practices, and version charts semantically.
+
+Q: What should every production Helm chart include?
+A: Resource limits/requests, health checks, PodDisruptionBudgets, security contexts, service accounts, and proper labels/annotations.
+
+## Security & Compliance
+
+### Container Security:
+Q: How do I secure container images?
+A: Scan for vulnerabilities, use minimal base images, run as non-root, implement image signing, and maintain an image allowlist.
+
+Q: What are Kubernetes security best practices?
+A: Enable RBAC, use NetworkPolicies, implement PodSecurityPolicies/Standards, audit API access, and encrypt secrets at rest.
+
+### RBAC Configuration:
+Q: How do I implement least-privilege RBAC?
+A: Start with ClusterRoles for common patterns, create specific Roles per namespace, avoid wildcard permissions, and audit access regularly.
+
+Q: How do I debug RBAC permission issues?
+A: Use `kubectl auth can-i`, check RoleBindings/ClusterRoleBindings, review audit logs, and test with different service accounts.
+
+## Incident Response Procedures
+
+### On-Call Response:
+Q: What's the first step when an alert fires?
+A: Acknowledge the alert, assess impact/urgency, check if others are investigating, and start incident documentation.
+
+Q: How do I conduct effective incident response?
+A: Focus on mitigation first, document timeline, communicate status, avoid blame, and prioritize service restoration over root cause analysis.
+
+### Post-Incident Review:
+Q: How do I run a good post-mortem?
+A: Focus on system failures not human error, identify contributing factors, create actionable remediation items, and share learnings broadly.
+
+Q: What should be in every incident report?
+A: Timeline of events, impact assessment, root cause analysis, remediation actions taken, and prevention measures for the future.
+
+## Performance Optimization
+
+### Kubernetes Resource Management:
+Q: How do I right-size pod resources?
+A: Monitor actual usage with metrics, set requests based on baseline, set limits to prevent noisy neighbors, and use VPA for recommendations.
+
+Q: How do I optimize cluster costs?
+A: Use node auto-scaling, implement resource quotas, review over-provisioned workloads, use spot instances appropriately, and monitor unused resources.
+
+### Database Operations:
+Q: How do I monitor database performance in Kubernetes?
+A: Track connection pools, query performance, replication lag, resource utilization, and backup success rates.
+
+Q: What are database backup best practices?
+A: Automate backups, test restoration procedures, use point-in-time recovery, store backups off-site, and monitor backup integrity.
+
+## Automation & CI/CD
+
+### GitOps Workflows:
+Q: How do I implement GitOps effectively?
+A: Use Git as single source of truth, automate deployments from Git, implement proper branching strategy, and maintain environment parity.
+
+Q: What tools work well for GitOps?
+A: ArgoCD/Flux for deployment, Tekton/GitHub Actions for CI, Helm for packaging, and Kustomize for configuration management.
+
+### Pipeline Security:
+Q: How do I secure CI/CD pipelines?
+A: Implement secret scanning, use signed commits, scan dependencies, implement approval workflows, and audit pipeline access.
+
+## Company-Specific Infrastructure
+
+### Current Environment:
+- Primary clusters: RKE2 on SUSE Linux Enterprise Server
+- Container registry: Enhanced Harbor (SUSE registry)
+- Load balancer: nginx with custom CA certificates
+- Monitoring: Prometheus + Grafana stack
+- GitOps: Rancher Fleet for multi-cluster deployments
+
+### Standard Operating Procedures:
+Q: How do we deploy new applications?
+A: Use Helm charts with Fleet GitRepo, follow security standards, implement proper monitoring, and include runbooks.
+
+Q: What's our certificate management process?
+A: Use internal CA for cluster communications, automate certificate rotation, monitor certificate expiration, and maintain certificate inventory.
+
+Q: How do we handle cluster updates?
+A: Test in development first, drain nodes systematically, verify application health, maintain rollback procedures, and document changes.
+
+### Emergency Contacts & Escalation:
+- Infrastructure Team: #infrastructure-alerts
+- Security Team: #security-incidents  
+- On-call Engineer: Pager rotation
+- Management Escalation: CTO/Infrastructure Director
+
+### Key Infrastructure Components:
+- Rancher Manager: jprancher.susetest.com
+- Container Registry: myregistry.susetest.com
+- Monitoring: monitoring.susetest.com
+- Backup Systems: Automated daily backups with 30-day retention
+- DR Procedures: RTO 4 hours, RPO 1 hour for critical systems

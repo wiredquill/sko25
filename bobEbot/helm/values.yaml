@@ -1,0 +1,162 @@
+# Default values for ollama-chat
+replicaCount: 1
+
+image:
+  repository: localhost:5000/ollama-chat  # Change to your registry
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Ollama configuration
+ollama:
+  # Ollama service endpoint (can be nodeport, service, or external URL)
+  url: "http://ollama-service:11434"
+  # Alternative nodeport configuration (set host and port for nodeport access)
+  nodeport:
+    enabled: false
+    host: "worker-node-1.example.com"
+    port: 30434
+  # Model name to use
+  model: "llama3.2"
+
+# Context injection configuration
+context:
+  # Enable context injection from ConfigMap
+  enabled: false
+  # ConfigMap name containing context files
+  configMapName: "ollama-chat-context"
+  # Key in ConfigMap containing the context text
+  configMapKey: "context.txt"
+  # Alternative: inline context (will be stored in ConfigMap)
+  inlineContent: ""
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 5000
+
+# Ingress configuration
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations: {}
+    # nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+  hosts:
+    - host: ollama-chat.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+    # - secretName: ollama-chat-tls
+    #   hosts:
+    #     - ollama-chat.example.com
+
+# Resource limits and requests
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# Autoscaling
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+# Node selector for scheduling
+nodeSelector: {}
+
+# Tolerations for node taints
+tolerations: []
+
+# Affinity rules
+affinity: {}
+
+# Security context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+# Pod security context
+podSecurityContext:
+  fsGroup: 1000
+
+# Environment variables
+env:
+  - name: HOST
+    value: "0.0.0.0"
+  - name: PORT
+    value: "5000"
+
+# Additional environment variables from ConfigMaps/Secrets
+envFrom: []
+
+# Probes
+livenessProbe:
+  httpGet:
+    path: /api/status
+    port: 5000
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /api/status
+    port: 5000
+  initialDelaySeconds: 5
+  periodSeconds: 5
+  timeoutSeconds: 3
+  successThreshold: 1
+  failureThreshold: 3
+
+# Startup probe for slow starting containers
+startupProbe:
+  httpGet:
+    path: /api/status
+    port: 5000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 30
+
+# Service account
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+# Pod annotations
+podAnnotations: {}
+
+# Pod labels
+podLabels: {}
+
+# Image pull secrets
+imagePullSecrets: []
+
+# Persistent volume for context files (optional)
+persistence:
+  enabled: false
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 1Gi
+  mountPath: /app/context
+
+# Metrics and monitoring
+metrics:
+  enabled: false
+  serviceMonitor:
+    enabled: false
+    namespace: ""
+    interval: 30s

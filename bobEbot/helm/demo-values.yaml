@@ -1,0 +1,161 @@
+# Demo environment values for customer presentations
+# Usage: helm install ollama-chat ./helm-chart/ollama-chat -f examples/helm-values/demo-values.yaml
+
+image:
+  repository: harbor.company.com/demos/ollama-chat
+  tag: demo-latest
+  pullPolicy: Always
+
+replicaCount: 2
+
+ollama:
+  # Demo environment can use service-based connection
+  url: "http://ollama-demo.ai-services:11434"
+  model: "llama3.2"
+
+context:
+  enabled: true
+  inlineContent: |
+    Enterprise AI Platform Demo - Knowledge Base
+    
+    Q: What can this AI chat system do?
+    A: This system demonstrates enterprise AI capabilities including:
+       - Document understanding and context-aware responses
+       - Integration with your existing Kubernetes infrastructure
+       - Scalable deployment across multiple clusters
+       - Enterprise security and compliance features
+       - Custom knowledge base integration without complex RAG systems
+    
+    Q: How does this integrate with Kubernetes?
+    A: The system runs natively on Kubernetes with:
+       - Helm charts for easy deployment and configuration
+       - Horizontal pod autoscaling for load management
+       - Integration with ingress controllers and service meshes
+       - Support for persistent storage and stateful workloads
+       - Rancher Fleet for multi-cluster deployment
+    
+    Q: What security features are included?
+    A: Security features include:
+       - RBAC with principle of least privilege
+       - Network policies for traffic segmentation
+       - TLS encryption in transit
+       - Non-root container execution
+       - Pod security contexts and standards compliance
+       - Image scanning and vulnerability management
+    
+    Q: Can this scale for production workloads?
+    A: Yes, the platform supports:
+       - Horizontal pod autoscaling based on CPU/memory metrics
+       - Persistent storage with configurable storage classes
+       - Multi-cluster deployment using GitOps principles
+       - Resource quotas and limits for cost management
+       - Health checks and self-healing capabilities
+    
+    Q: What about monitoring and observability?
+    A: The platform includes:
+       - Prometheus metrics for performance monitoring
+       - Structured logging for troubleshooting
+       - Health checks and liveness/readiness probes
+       - Integration with existing monitoring stacks
+       - Alerting and notification capabilities
+    
+    Q: How do you manage different environments?
+    A: Environment management features:
+       - GitOps-based deployment with Rancher Fleet
+       - Environment-specific configuration management
+       - Automated testing and validation pipelines
+       - Blue-green and canary deployment strategies
+       - Configuration drift detection and remediation
+    
+    Q: What's the total cost of ownership?
+    A: TCO benefits include:
+       - Open source foundation reduces licensing costs
+       - Cloud-agnostic deployment flexibility
+       - Efficient resource utilization with autoscaling
+       - Reduced operational overhead with automation
+       - Integration with existing infrastructure investments
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "letsencrypt-staging"  # Use staging for demo
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: demo-basic-auth
+    nginx.ingress.kubernetes.io/auth-realm: 'Demo Environment - Please authenticate'
+  hosts:
+    - host: demo.ai-chat.company.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: demo-ai-chat-tls
+      hosts:
+        - demo.ai-chat.company.com
+
+resources:
+  requests:
+    cpu: 150m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 768Mi
+
+# Moderate autoscaling for demo
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 60
+
+# Demo-specific labels and annotations
+podLabels:
+  environment: demo
+  purpose: customer-demonstration
+  team: field-engineering
+
+podAnnotations:
+  demo.company.com/customer: "enterprise-customer"
+  demo.company.com/demo-type: "ai-platform"
+  demo.company.com/presenter: "field-cto"
+
+# Schedule on demo-specific nodes if available
+nodeSelector:
+  demo-environment: "true"
+
+# Demo environment tolerations
+tolerations:
+  - key: demo-workload
+    operator: Equal
+    value: "true"
+    effect: NoSchedule
+
+# Enhanced startup for demo reliability
+startupProbe:
+  httpGet:
+    path: /api/status
+    port: 5000
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 12
+
+# Demo-specific environment variables
+env:
+  - name: LOG_LEVEL
+    value: "INFO"
+  - name: ENVIRONMENT
+    value: "demo"
+  - name: DEMO_MODE
+    value: "true"
+
+# Service account for demo
+serviceAccount:
+  create: true
+  annotations:
+    demo.company.com/purpose: "customer-demonstration"

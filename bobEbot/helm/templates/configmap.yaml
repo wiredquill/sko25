@@ -1,0 +1,15 @@
+{{- if .Values.context.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ollama-chat.contextConfigMapName" . }}
+  labels:
+    {{- include "ollama-chat.labels" . | nindent 4 }}
+data:
+  {{- if .Values.context.inlineContent }}
+  {{ .Values.context.configMapKey }}: |
+    {{- .Values.context.inlineContent | nindent 4 }}
+  {{- else }}
+  # Context will be provided by external ConfigMap: {{ .Values.context.configMapName }}
+  {{- end }}
+{{- end }}

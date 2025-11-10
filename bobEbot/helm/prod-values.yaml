@@ -1,0 +1,180 @@
+# Production environment values
+# Usage: helm install ollama-chat ./helm-chart/ollama-chat -f examples/helm-values/prod-values.yaml
+
+image:
+  repository: harbor.company.com/ai-platform/ollama-chat
+  tag: v1.0.0
+  pullPolicy: IfNotPresent
+
+replicaCount: 3
+
+ollama:
+  # Production uses dedicated GPU nodes with nodeport
+  nodeport:
+    enabled: true
+    host: "gpu-worker-1.prod.company.com"
+    port: 30434
+  model: "llama3.2"
+
+context:
+  enabled: true
+  # Use external ConfigMap managed by operations team
+  configMapName: "production-knowledge-base"
+  configMapKey: "enterprise-kb.txt"
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+  hosts:
+    - host: ai-chat.company.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: ai-chat-tls
+      hosts:
+        - ai-chat.company.com
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+# Enable autoscaling for production load
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+# Production security context
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+podSecurityContext:
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+# Schedule on dedicated AI workload nodes
+nodeSelector:
+  workload-type: ai-services
+  node-size: large
+
+tolerations:
+  - key: ai-workload
+    operator: Equal
+    value: "true"
+    effect: NoSchedule
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - ollama-chat
+          topologyKey: kubernetes.io/hostname
+
+# Production monitoring and observability
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "5000"
+  prometheus.io/path: "/metrics"
+
+# Production environment labels
+podLabels:
+  environment: production
+  team: ai-platform
+  compliance: required
+  backup: enabled
+
+# Enhanced health checks for production
+livenessProbe:
+  httpGet:
+    path: /api/status
+    port: 5000
+  initialDelaySeconds: 45
+  periodSeconds: 30
+  timeoutSeconds: 10
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /api/status
+    port: 5000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 3
+
+startupProbe:
+  httpGet:
+    path: /api/status
+    port: 5000
+  initialDelaySeconds: 15
+  periodSeconds: 15
+  timeoutSeconds: 10
+  failureThreshold: 20
+
+# Service account with minimal permissions
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT:role/ollama-chat-role
+
+# Image pull secrets for private registry
+imagePullSecrets:
+  - name: harbor-registry-secret
+
+# Environment variables for production
+env:
+  - name: LOG_LEVEL
+    value: "INFO"
+  - name: METRICS_ENABLED
+    value: "true"
+  - name: ENVIRONMENT
+    value: "production"
+
+# Resource quotas and limits
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+# Enable metrics collection
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    namespace: monitoring
+    interval: 30s

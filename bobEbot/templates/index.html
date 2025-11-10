@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bob-E - Your AI SRE Assistant</title>
+    <!-- SUSE Font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=SUSE:wght@100..800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            /* SRE/DevOps Color Palette */
+            --terminal-bg: #0d1117;
+            --terminal-surface: #161b22;
+            --terminal-border: #30363d;
+            --terminal-text: #c9d1d9;
+            --terminal-text-dim: #8b949e;
+            --success-green: #238636;
+            --warning-yellow: #d29922;
+            --error-red: #da3633;
+            --info-blue: #1f6feb;
+            --highlight-cyan: #39d0d8;
+            --bobe-accent: #7c3aed;
+            --glass-bg: rgba(22, 27, 34, 0.8);
+        }
+        
+        body {
+            font-family: 'SUSE', 'JetBrains Mono', 'Fira Code', 'Monaco', 'Consolas', sans-serif;
+            background: linear-gradient(135deg, var(--terminal-bg) 0%, #0a0f16 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: var(--terminal-text);
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(57, 208, 216, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(35, 134, 54, 0.1) 0%, transparent 50%);
+        }
+        
+        .header {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--terminal-border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .company-logo {
+            height: 40px;
+            width: auto;
+            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--highlight-cyan), var(--bobe-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 20px rgba(124, 58, 237, 0.3);
+        }
+        
+        .bobe-subtitle {
+            font-size: 0.9rem;
+            color: var(--terminal-text-dim);
+            margin-top: 0.2rem;
+        }
+        
+        .status-info {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            font-size: 0.85rem;
+            font-family: 'SF Mono', Monaco, monospace;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.8rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--terminal-border);
+            border-radius: 6px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success-green);
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 8px var(--success-green);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 1.5rem;
+            gap: 1.5rem;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--terminal-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            overflow-y: auto;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        .chat-messages::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--highlight-cyan), transparent);
+        }
+        
+        .message {
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            animation: fadeInUp 0.3s ease-out;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.user {
+            justify-content: flex-end;
+        }
+        
+        .message-content {
+            max-width: 75%;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            position: relative;
+        }
+        
+        .message.user .message-content {
+            background: linear-gradient(135deg, var(--info-blue), var(--bobe-accent));
+            color: white;
+            border-bottom-right-radius: 4px;
+            box-shadow: 
+                0 4px 16px rgba(31, 111, 235, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        .message.assistant .message-content {
+            background: var(--terminal-surface);
+            color: var(--terminal-text);
+            border: 1px solid var(--terminal-border);
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+        
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, var(--info-blue), var(--bobe-accent));
+            color: white;
+            box-shadow: 0 4px 16px rgba(31, 111, 235, 0.3);
+        }
+        
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, var(--success-green), var(--highlight-cyan));
+            color: var(--terminal-bg);
+            font-weight: 800;
+            box-shadow: 0 4px 16px rgba(35, 134, 54, 0.3);
+        }
+        
+        .input-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--terminal-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+        
+        .message-input {
+            flex: 1;
+            background: var(--terminal-surface);
+            border: 1px solid var(--terminal-border);
+            border-radius: 8px;
+            padding: 1rem;
+            font-size: 0.95rem;
+            color: var(--terminal-text);
+            font-family: inherit;
+            resize: vertical;
+            min-height: 24px;
+            max-height: 120px;
+            transition: all 0.2s ease;
+        }
+        
+        .message-input::placeholder {
+            color: var(--terminal-text-dim);
+        }
+        
+        .message-input:focus {
+            outline: none;
+            border-color: var(--highlight-cyan);
+            box-shadow: 
+                0 0 0 2px rgba(57, 208, 216, 0.2),
+                0 4px 16px rgba(0, 0, 0, 0.2);
+            background: var(--terminal-bg);
+        }
+        
+        .button {
+            background: linear-gradient(135deg, var(--success-green), var(--highlight-cyan));
+            color: var(--terminal-bg);
+            border: none;
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(35, 134, 54, 0.4);
+        }
+        
+        .button:active {
+            transform: translateY(0);
+        }
+        
+        .button.secondary {
+            background: var(--terminal-surface);
+            color: var(--terminal-text);
+            border: 1px solid var(--terminal-border);
+        }
+        
+        .button.secondary:hover {
+            background: var(--terminal-border);
+            box-shadow: 0 8px 25px rgba(48, 54, 61, 0.4);
+        }
+        
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 0.8rem;
+            color: var(--terminal-text-dim);
+            font-style: italic;
+            margin-bottom: 1rem;
+            padding: 1rem;
+        }
+        
+        .typing-dots {
+            display: flex;
+            gap: 0.3rem;
+        }
+        
+        .typing-dots span {
+            width: 6px;
+            height: 6px;
+            background: var(--highlight-cyan);
+            border-radius: 50%;
+            animation: typing 1.5s infinite;
+        }
+        
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { 
+                transform: translateY(0);
+                opacity: 0.6;
+            }
+            30% { 
+                transform: translateY(-8px);
+                opacity: 1;
+            }
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: var(--terminal-text-dim);
+            margin-top: 3rem;
+        }
+        
+        .empty-state h2 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: var(--terminal-text);
+            background: linear-gradient(135deg, var(--highlight-cyan), var(--bobe-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .empty-state p {
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+        
+        .empty-state .features {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .feature-badge {
+            background: var(--glass-bg);
+            border: 1px solid var(--terminal-border);
+            border-radius: 8px;
+            padding: 0.8rem 1.2rem;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .feature-icon {
+            font-size: 1.2rem;
+        }
+        
+        .context-info {
+            background: rgba(35, 134, 54, 0.1);
+            border: 1px solid var(--success-green);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            color: var(--success-green);
+            font-size: 0.9rem;
+            display: none;
+        }
+        
+        .context-info .icon {
+            margin-right: 0.5rem;
+        }
+        
+        /* Scrollbar Styling */
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-track {
+            background: var(--terminal-surface);
+            border-radius: 4px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--terminal-border);
+            border-radius: 4px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: var(--terminal-text-dim);
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .main-container {
+                padding: 1rem;
+                gap: 1rem;
+            }
+            
+            .message-content {
+                max-width: 90%;
+            }
+            
+            .input-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .status-info {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            
+            .empty-state .features {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo-section">
+            <img src="/static/images/company-logo.png" alt="Company Logo" class="company-logo" id="company-logo" style="display: none;">
+            <div>
+                <h1>Bob-E 🤖</h1>
+                <div class="bobe-subtitle">Your AI Site Reliability Engineering Assistant</div>
+            </div>
+        </div>
+        <div class="status-info">
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span id="status-text">Connected</span>
+            </div>
+            <div class="status-indicator">
+                <span id="model-info">Model: Loading...</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="main-container">
+        <div class="chat-messages" id="chat-messages">
+            <div class="context-info" id="context-info">
+                <span class="icon">🧠</span>
+                <span id="context-details"></span>
+            </div>
+            <div class="empty-state">
+                <h2>Welcome to Bob-E's SRE Command Center</h2>
+                <p>I'm Bob-E, your AI Site Reliability Engineering assistant. I'm here to help with Kubernetes, infrastructure automation, monitoring, and all things SRE!</p>
+                <div class="features">
+                    <div class="feature-badge">
+                        <span class="feature-icon">☸️</span>
+                        <span>Kubernetes Expert</span>
+                    </div>
+                    <div class="feature-badge">
+                        <span class="feature-icon">⚙️</span>
+                        <span>Infrastructure Automation</span>
+                    </div>
+                    <div class="feature-badge">
+                        <span class="feature-icon">📊</span>
+                        <span>Monitoring & Alerting</span>
+                    </div>
+                    <div class="feature-badge">
+                        <span class="feature-icon">🔧</span>
+                        <span>Troubleshooting</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="typing-indicator" id="typing-indicator">
+            <span>🤖 Bob-E is analyzing...</span>
+            <div class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+        
+        <div class="input-container">
+            <textarea 
+                id="message-input" 
+                class="message-input" 
+                placeholder="Ask Bob-E about Kubernetes, monitoring, automation, or any SRE topic..." 
+                rows="1"
+            ></textarea>
+            <button id="clear-button" class="button secondary">
+                🗑️ Clear
+            </button>
+            <button id="send-button" class="button">
+                🚀 Send
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const messagesContainer = document.getElementById('chat-messages');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+        const clearButton = document.getElementById('clear-button');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const statusText = document.getElementById('status-text');
+        const modelInfo = document.getElementById('model-info');
+        const contextInfo = document.getElementById('context-info');
+        const companyLogo = document.getElementById('company-logo');
+        
+        let isLoading = false;
+        
+        // Auto-resize textarea
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = this.scrollHeight + 'px';
+        });
+        
+        // Send message on Enter (Shift+Enter for new line)
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+        // Button events
+        sendButton.addEventListener('click', sendMessage);
+        clearButton.addEventListener('click', clearChat);
+        
+        // Load status and setup
+        loadStatus();
+        
+        function loadStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    modelInfo.textContent = `Model: ${data.model}`;
+                    
+                    // Show context info if available
+                    if (data.has_knowledge_base || data.has_system_prompt) {
+                        let contextText = '📚 Bob-E is enhanced with ';
+                        if (data.has_system_prompt) {
+                            contextText += `custom persona (${data.system_prompt_length} chars)`;
+                        }
+                        if (data.has_knowledge_base) {
+                            if (data.has_system_prompt) contextText += ' + ';
+                            contextText += `knowledge base (${data.knowledge_base_length} chars)`;
+                        }
+                        document.getElementById('context-details').textContent = contextText;
+                        contextInfo.style.display = 'block';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading status:', error);
+                    statusText.textContent = 'Connection Error';
+                });
+        }
+        
+        // Try to load company logo
+        companyLogo.addEventListener('load', function() {
+            this.style.display = 'block';
+        });
+        companyLogo.addEventListener('error', function() {
+            this.style.display = 'none';
+        });
+        // Attempt to load the logo
+        companyLogo.src = '/static/images/company-logo.png';
+        
+        function addMessage(content, isUser = false, isPartial = false) {
+            const emptyState = messagesContainer.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+            
+            let messageDiv = null;
+            
+            if (isPartial) {
+                const existingMessages = messagesContainer.querySelectorAll('.message.assistant');
+                if (existingMessages.length > 0) {
+                    messageDiv = existingMessages[existingMessages.length - 1];
+                    const contentDiv = messageDiv.querySelector('.message-content');
+                    contentDiv.textContent += content;
+                }
+            } else {
+                messageDiv = document.createElement('div');
+                messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+                
+                const avatar = document.createElement('div');
+                avatar.className = 'message-avatar';
+                avatar.textContent = isUser ? 'YOU' : '🤖';
+                
+                const messageContent = document.createElement('div');
+                messageContent.className = 'message-content';
+                messageContent.textContent = content;
+                
+                if (isUser) {
+                    messageDiv.appendChild(messageContent);
+                    messageDiv.appendChild(avatar);
+                } else {
+                    messageDiv.appendChild(avatar);
+                    messageDiv.appendChild(messageContent);
+                }
+                
+                messagesContainer.appendChild(messageDiv);
+            }
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            return messageDiv;
+        }
+        
+        async function sendMessage() {
+            if (isLoading || !messageInput.value.trim()) return;
+            
+            const message = messageInput.value.trim();
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+            
+            addMessage(message, true);
+            
+            isLoading = true;
+            sendButton.disabled = true;
+            typingIndicator.style.display = 'flex';
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let isFirstChunk = true;
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                
+                                if (data.error) {
+                                    throw new Error(data.error);
+                                }
+                                
+                                if (data.content) {
+                                    if (isFirstChunk) {
+                                        addMessage(data.content, false, false);
+                                        isFirstChunk = false;
+                                    } else {
+                                        addMessage(data.content, false, true);
+                                    }
+                                }
+                                
+                                if (data.done) break;
+                            } catch (parseError) {
+                                // Ignore parse errors for incomplete JSON
+                            }
+                        }
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage(`🚨 Error: ${error.message}`, false);
+            } finally {
+                isLoading = false;
+                sendButton.disabled = false;
+                typingIndicator.style.display = 'none';
+                messageInput.focus();
+            }
+        }
+        
+        async function clearChat() {
+            try {
+                const response = await fetch('/api/clear', {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    const messages = messagesContainer.querySelectorAll('.message');
+                    messages.forEach(msg => msg.remove());
+                    
+                    const emptyState = document.createElement('div');
+                    emptyState.className = 'empty-state';
+                    emptyState.innerHTML = `
+                        <h2>Welcome to Bob-E's SRE Command Center</h2>
+                        <p>I'm Bob-E, your AI Site Reliability Engineering assistant. I'm here to help with Kubernetes, infrastructure automation, monitoring, and all things SRE!</p>
+                        <div class="features">
+                            <div class="feature-badge">
+                                <span class="feature-icon">☸️</span>
+                                <span>Kubernetes Expert</span>
+                            </div>
+                            <div class="feature-badge">
+                                <span class="feature-icon">⚙️</span>
+                                <span>Infrastructure Automation</span>
+                            </div>
+                            <div class="feature-badge">
+                                <span class="feature-icon">📊</span>
+                                <span>Monitoring & Alerting</span>
+                            </div>
+                            <div class="feature-badge">
+                                <span class="feature-icon">🔧</span>
+                                <span>Troubleshooting</span>
+                            </div>
+                        </div>
+                    `;
+                    messagesContainer.appendChild(emptyState);
+                }
+            } catch (error) {
+                console.error('Error clearing chat:', error);
+            }
+        }
+        
+        // Focus input on page load
+        messageInput.focus();
+    </script>
+</body>
+</html>

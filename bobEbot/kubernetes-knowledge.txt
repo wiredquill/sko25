@@ -1,0 +1,46 @@
+Enterprise Kubernetes & AI Infrastructure Knowledge Base
+
+Q: What is Kubernetes?
+A: Kubernetes is an open-source container orchestration platform that automates the deployment, scaling, and management of containerized applications across clusters of hosts.
+
+Q: What are the benefits of using SUSE Rancher Prime?
+A: SUSE Rancher Prime provides enterprise-grade Kubernetes management with features like centralized cluster management, security compliance, workload management, and 24/7 enterprise support.
+
+Q: How do I troubleshoot pod scheduling issues?
+A: Check node resources with `kubectl describe nodes`, verify pod resource requests/limits, check node selectors and affinity rules, and examine any taints/tolerations that might prevent scheduling.
+
+Q: What is the difference between RKE2 and K3s?
+A: RKE2 is designed for enterprise production workloads with full compliance and security hardening, while K3s is lightweight and optimized for edge computing, IoT, and development environments.
+
+Q: How do I configure persistent storage in Kubernetes?
+A: Define a StorageClass, create a PersistentVolumeClaim (PVC) with appropriate access modes and size requirements, and mount the PVC in your pod specification.
+
+Q: What are the best practices for Kubernetes security?
+A: Enable RBAC, use network policies, run containers as non-root users, regularly update images, scan for vulnerabilities, use secrets for sensitive data, and implement pod security policies.
+
+Q: How do I scale applications in Kubernetes?
+A: Use `kubectl scale deployment <name> --replicas=<number>` for manual scaling, or implement Horizontal Pod Autoscaler (HPA) for automatic scaling based on CPU/memory metrics.
+
+Q: What is Helm and why use it?
+A: Helm is the package manager for Kubernetes that simplifies deployment and management of applications using charts. It provides templating, versioning, and dependency management.
+
+Q: How do I monitor Kubernetes clusters?
+A: Use tools like Prometheus for metrics collection, Grafana for visualization, and implement logging solutions like ELK stack or Fluentd for centralized log management.
+
+Q: What is GitOps and how does it work with Rancher Fleet?
+A: GitOps uses Git repositories as the source of truth for declarative infrastructure. Rancher Fleet implements GitOps by automatically deploying applications across clusters based on Git repository changes.
+
+Q: How do I configure GPU workloads in Kubernetes?
+A: Install the NVIDIA GPU Operator or device plugin, add GPU resource requests to pod specs, and use node selectors or affinity to target GPU-enabled nodes.
+
+Q: What are the common networking patterns in Kubernetes?
+A: Service types include ClusterIP (internal), NodePort (external access), LoadBalancer (cloud provider integration), and Ingress controllers for HTTP/HTTPS routing.
+
+Q: How do I backup and restore Kubernetes clusters?
+A: Use tools like Velero for cluster backups, backup etcd regularly, maintain GitOps repositories for application state, and test restore procedures regularly.
+
+Q: What is the Container Storage Interface (CSI)?
+A: CSI is a standard for exposing storage systems to containerized workloads. It enables storage vendors to develop plugins that work across different container orchestration systems.
+
+Q: How do I implement multi-cluster management?
+A: Use Rancher for centralized management, implement service mesh for cross-cluster communication, use GitOps for consistent deployments, and establish network connectivity between clusters.

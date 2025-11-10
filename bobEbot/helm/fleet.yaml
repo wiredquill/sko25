@@ -1,0 +1,204 @@
+# Fleet configuration for Rancher Prime
+# This deploys the ollama-chat application across selected clusters
+apiVersion: fleet.cattle.io/v1alpha1
+kind: GitRepo
+metadata:
+  name: ollama-chat-deployment
+  namespace: fleet-default
+spec:
+  # Repository configuration (update with your Git repository)
+  repo: https://github.com/your-org/ollama-chat-app.git
+  branch: main
+  paths:
+  - helm-chart/ollama-chat
+
+  # Cluster selection using labels
+  targets:
+  - name: production
+    clusterSelector:
+      matchLabels:
+        env: production
+        ai-workload: "true"
+    helm:
+      values:
+        replicaCount: 2
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+          requests:
+            cpu: 200m
+            memory: 256Mi
+        ollama:
+          nodeport:
+            enabled: true
+            host: "ollama-node-1.prod.example.com"
+            port: 30434
+          model: "llama3.2"
+        context:
+          enabled: true
+          inlineContent: |
+            Production Knowledge Base:
+            Q: What is our company's main product?
+            A: We provide enterprise Kubernetes solutions and AI/ML infrastructure.
+            
+            Q: What support channels are available?
+            A: Email support@company.com, Slack #support, or call 1-800-HELP
+            
+            Q: What are our office hours?
+            A: Monday-Friday 8 AM - 6 PM PST
+        ingress:
+          enabled: true
+          className: "nginx"
+          hosts:
+          - host: ollama-chat.prod.example.com
+            paths:
+            - path: /
+              pathType: Prefix
+          tls:
+          - secretName: ollama-chat-tls
+            hosts:
+            - ollama-chat.prod.example.com
+        autoscaling:
+          enabled: true
+          minReplicas: 2
+          maxReplicas: 5
+
+  - name: development
+    clusterSelector:
+      matchLabels:
+        env: development
+    helm:
+      values:
+        replicaCount: 1
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        ollama:
+          nodeport:
+            enabled: true
+            host: "ollama-node-1.dev.example.com"
+            port: 30434
+          model: "llama3.2"
+        context:
+          enabled: true
+          inlineContent: |
+            Development Knowledge Base:
+            Q: How do I access the development environment?
+            A: Connect to VPN and use dev.example.com
+            
+            Q: Where are the development docs?
+            A: Available at docs.dev.example.com
+            
+            Q: Who do I contact for dev support?
+            A: Slack #dev-support or email dev-team@company.com
+        ingress:
+          enabled: true
+          className: "nginx"
+          hosts:
+          - host: ollama-chat.dev.example.com
+            paths:
+            - path: /
+              pathType: Prefix
+
+  - name: demo-environment
+    clusterSelector:
+      matchLabels:
+        purpose: demo
+        customer-facing: "true"
+    helm:
+      values:
+        replicaCount: 1
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        ollama:
+          url: "http://ollama-service.ai-demo:11434"  # Service-based connection
+          model: "llama3.2"
+        context:
+          enabled: true
+          inlineContent: |
+            Customer Demo Knowledge Base:
+            Q: What can this AI chat system do?
+            A: This system demonstrates enterprise AI capabilities including document understanding, context-aware responses, and integration with your existing infrastructure.
+            
+            Q: How does this integrate with Kubernetes?
+            A: The system runs natively on Kubernetes with Helm charts, supports scaling, and integrates with your existing monitoring and logging infrastructure.
+            
+            Q: What security features are included?
+            A: Includes RBAC, network policies, TLS encryption, and runs with non-root security contexts.
+            
+            Q: Can this scale for production workloads?
+            A: Yes, it supports horizontal pod autoscaling, persistent storage, and can be deployed across multiple clusters using Rancher Fleet.
+        ingress:
+          enabled: true
+          className: "nginx"
+          annotations:
+            nginx.ingress.kubernetes.io/ssl-redirect: "true"
+          hosts:
+          - host: demo.ai-chat.example.com
+            paths:
+            - path: /
+              pathType: Prefix
+          tls:
+          - secretName: demo-chat-tls
+            hosts:
+            - demo.ai-chat.example.com
+
+# Optional: Override for specific clusters
+---
+apiVersion: fleet.cattle.io/v1alpha1
+kind: GitRepo
+metadata:
+  name: ollama-chat-lab-deployment
+  namespace: fleet-default
+spec:
+  repo: https://github.com/your-org/ollama-chat-app.git
+  branch: main
+  paths:
+  - helm-chart/ollama-chat
+  
+  # Lab environment with specific GPU node targeting
+  targets:
+  - name: lab-environment
+    clusterSelector:
+      matchLabels:
+        environment: lab
+        gpu-enabled: "true"
+    helm:
+      values:
+        replicaCount: 1
+        nodeSelector:
+          nvidia.com/gpu.present: "true"
+          node-role.kubernetes.io/worker: "true"
+        tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+        ollama:
+          nodeport:
+            enabled: true
+            host: "gpu-worker-1.lab.example.com"
+            port: 30434
+          model: "llama3.2"
+        context:
+          enabled: true
+          configMapName: "lab-context-data"  # External ConfigMap
+          configMapKey: "lab-knowledge.txt"
+        resources:
+          limits:
+            cpu: 2000m
+            memory: 4Gi
+            nvidia.com/gpu: 1
+          requests:
+            cpu: 500m
+            memory: 1Gi
+            nvidia.com/gpu: 1
